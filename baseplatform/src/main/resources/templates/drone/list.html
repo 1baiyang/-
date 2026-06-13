@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>无人机管理页面</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            margin: 0;
+            background: #f3f6fb;
+            color: #263238;
+            font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+        }
+
+        .page-wrapper {
+            max-width: 1200px;
+            margin: 24px auto;
+            padding: 0 14px;
+        }
+
+        .hero {
+            border-radius: 14px;
+            padding: 22px;
+            color: #fff;
+            background: linear-gradient(135deg, #2f80ed, #1b5fc8);
+            box-shadow: 0 10px 24px rgba(37, 98, 194, 0.28);
+        }
+
+        .hero h3 {
+            margin: 0 0 6px 0;
+            font-weight: 700;
+        }
+
+        .hero p {
+            margin: 0;
+            opacity: 0.92;
+        }
+
+        .stat-grid {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-card {
+            min-width: 120px;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .panel-card {
+            margin-top: 16px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 6px 20px rgba(20, 32, 60, 0.08);
+            overflow: hidden;
+        }
+
+        .toolbar {
+            padding: 14px;
+            border-bottom: 1px solid #eef2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .toolbar-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .toolbar .form-inline .form-group {
+            margin-right: 8px;
+        }
+
+        .table-panel {
+            overflow-x: auto;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table > thead > tr > th {
+            background: #f8fbff;
+            color: #526173;
+            border-bottom: 1px solid #e8eef5;
+            font-weight: 600;
+        }
+
+        .table > tbody > tr > td {
+            vertical-align: middle;
+        }
+
+        .status-pill {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-idle { color: #1a73e8; background: #e8f1ff; }
+        .status-active { color: #0f9d58; background: #e7f7ef; }
+        .status-maintenance { color: #f29900; background: #fff4e1; }
+        .status-offline { color: #c5221f; background: #feeceb; }
+
+        .table .btn-xs + .btn-xs {
+            margin-left: 6px;
+        }
+
+        .empty-tip {
+            padding: 28px 16px;
+            text-align: center;
+            color: #7a8a9a;
+        }
+
+        .modal-title {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+<div class="page-wrapper">
+    <div class="hero">
+        <h3>无人机信息管理中心</h3>
+        <p>支持检索、统计和设备全生命周期维护。</p>
+        <div class="stat-grid">
+            <div class="stat-card"><div class="stat-label">设备总数</div><div id="statTotal" class="stat-value">0</div></div>
+            <div class="stat-card"><div class="stat-label">在线设备</div><div id="statActive" class="stat-value">0</div></div>
+            <div class="stat-card"><div class="stat-label">空闲设备</div><div id="statIdle" class="stat-value">0</div></div>
+            <div class="stat-card"><div class="stat-label">维护中</div><div id="statMaintenance" class="stat-value">0</div></div>
+        </div>
+    </div>
+
+    <div class="panel-card">
+        <div class="toolbar">
+            <h4 class="toolbar-title">设备清单</h4>
+            <div class="toolbar-actions">
+                <button type="button" class="btn btn-success" data-toggle="modal" data-target="#createDroneModal">新增无人机</button>
+                <form class="form-inline" role="search">
+                    <div class="form-group">
+                        <input id="droneSearch" type="text" class="form-control" placeholder="搜索 SN / 名称 / 厂商">
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="applySearch()">筛选</button>
+                    <button type="button" class="btn btn-default" onclick="resetSearch()">重置</button>
+                </form>
+            </div>
+        </div>
+        <div class="table-panel">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>SN</th>
+                    <th>名称</th>
+                    <th>机型</th>
+                    <th>厂商</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="droneTbody"></tbody>
+            </table>
+            <div id="emptyTip" class="empty-tip" style="display:none;">暂无数据，请先新增无人机。</div>
+        </div>
+    </div>
+</div>
+
+<div id="createDroneModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="createDroneLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="createDroneLabel">新增无人机</h4>
+            </div>
+            <div class="modal-body">
+                <div id="createError" class="alert alert-danger" style="display:none;"></div>
+                <form id="createDroneForm">
+                    <div class="form-group"><label for="createSn">SN</label><input type="text" id="createSn" class="form-control" maxlength="32" required></div>
+                    <div class="form-group"><label for="createName">名称</label><input type="text" id="createName" class="form-control" maxlength="64" required></div>
+                    <div class="form-group"><label for="createModel">机型</label><input type="text" id="createModel" class="form-control" maxlength="64" required></div>
+                    <div class="form-group"><label for="createManufacturer">厂商</label><input type="text" id="createManufacturer" class="form-control" maxlength="64" required></div>
+                    <div class="form-group">
+                        <label for="createStatus">状态</label>
+                        <select id="createStatus" class="form-control">
+                            <option value="IDLE">IDLE</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="MAINTENANCE">MAINTENANCE</option>
+                            <option value="OFFLINE">OFFLINE</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="submitCreateBtn" onclick="submitCreateDrone()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="editDroneModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="editDroneLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="editDroneLabel">编辑无人机</h4>
+            </div>
+            <div class="modal-body">
+                <div id="editError" class="alert alert-danger" style="display:none;"></div>
+                <form id="editDroneForm">
+                    <input type="hidden" id="editId">
+                    <div class="form-group"><label for="editName">名称</label><input type="text" id="editName" class="form-control" maxlength="64" required></div>
+                    <div class="form-group"><label for="editModel">机型</label><input type="text" id="editModel" class="form-control" maxlength="64" required></div>
+                    <div class="form-group"><label for="editManufacturer">厂商</label><input type="text" id="editManufacturer" class="form-control" maxlength="64" required></div>
+                    <div class="form-group">
+                        <label for="editStatus">状态</label>
+                        <select id="editStatus" class="form-control">
+                            <option value="IDLE">IDLE</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="MAINTENANCE">MAINTENANCE</option>
+                            <option value="OFFLINE">OFFLINE</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="submitEditBtn" onclick="submitEditDrone()">保存修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@1.12.4/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/js/bootstrap.min.js"></script>
+<script>
+    var drones = [];
+    var filteredDrones = [];
+
+    function statusClass(status) {
+        if (status === "ACTIVE") { return "status-active"; }
+        if (status === "IDLE") { return "status-idle"; }
+        if (status === "MAINTENANCE") { return "status-maintenance"; }
+        return "status-offline";
+    }
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) { return ""; }
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function updateStats(source) {
+        var total = source.length;
+        var active = source.filter(function (d) { return d.status === "ACTIVE"; }).length;
+        var idle = source.filter(function (d) { return d.status === "IDLE"; }).length;
+        var maintenance = source.filter(function (d) { return d.status === "MAINTENANCE"; }).length;
+        document.getElementById("statTotal").innerText = total;
+        document.getElementById("statActive").innerText = active;
+        document.getElementById("statIdle").innerText = idle;
+        document.getElementById("statMaintenance").innerText = maintenance;
+    }
+
+    function renderTable() {
+        var tbody = document.getElementById("droneTbody");
+        tbody.innerHTML = filteredDrones.map(function (d) {
+            return "<tr>"
+                + "<td>" + escapeHtml(d.id) + "</td>"
+                + "<td>" + escapeHtml(d.sn) + "</td>"
+                + "<td>" + escapeHtml(d.name) + "</td>"
+                + "<td>" + escapeHtml(d.model) + "</td>"
+                + "<td>" + escapeHtml(d.manufacturer) + "</td>"
+                + "<td><span class=\"status-pill " + statusClass(d.status) + "\">" + escapeHtml(d.status) + "</span></td>"
+                + "<td>"
+                + "<button type=\"button\" class=\"btn btn-info btn-xs\" onclick=\"openEditModal(" + Number(d.id) + ")\">编辑</button>"
+                + "<button type=\"button\" class=\"btn btn-danger btn-xs\" onclick=\"deleteDrone(" + Number(d.id) + ")\">删除</button>"
+                + "</td>"
+                + "</tr>";
+        }).join("");
+        document.getElementById("emptyTip").style.display = filteredDrones.length ? "none" : "block";
+        updateStats(filteredDrones);
+    }
+
+    function applySearch() {
+        var keyword = document.getElementById("droneSearch").value.toLowerCase().trim();
+        if (!keyword) {
+            filteredDrones = drones.slice();
+            renderTable();
+            return;
+        }
+        filteredDrones = drones.filter(function (d) {
+            var text = [d.sn, d.name, d.model, d.manufacturer, d.status].join(" ").toLowerCase();
+            return text.indexOf(keyword) > -1;
+        });
+        renderTable();
+    }
+
+    function resetSearch() {
+        document.getElementById("droneSearch").value = "";
+        filteredDrones = drones.slice();
+        renderTable();
+    }
+
+    function showError(id, message) {
+        var node = document.getElementById(id);
+        node.innerText = message;
+        node.style.display = "block";
+    }
+
+    function hideError(id) {
+        var node = document.getElementById(id);
+        node.innerText = "";
+        node.style.display = "none";
+    }
+
+    function validateCreatePayload(payload) {
+        var snPattern = /^[a-zA-Z0-9_-]{3,32}$/;
+        if (!payload.sn || !payload.name || !payload.model || !payload.manufacturer) {
+            return "SN、名称、机型、厂商为必填项。";
+        }
+        if (!snPattern.test(payload.sn)) {
+            return "SN 仅允许 3-32 位字母、数字、下划线或中划线。";
+        }
+        return "";
+    }
+
+    function validateEditPayload(payload) {
+        if (!payload.name || !payload.model || !payload.manufacturer) {
+            return "名称、机型、厂商为必填项。";
+        }
+        return "";
+    }
+
+    function requestJson(url, method, body) {
+        return fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (response) {
+            return response.json();
+        });
+    }
+
+    function loadDrones() {
+        return requestJson("/drones", "GET").then(function (res) {
+            if (!res || res.code !== 200) {
+                throw new Error((res && res.message) ? res.message : "加载失败");
+            }
+            drones = Array.isArray(res.data) ? res.data : [];
+            filteredDrones = drones.slice();
+            renderTable();
+        }).catch(function (err) {
+            drones = [];
+            filteredDrones = [];
+            renderTable();
+            window.alert("列表加载失败：" + err.message);
+        });
+    }
+
+    function submitCreateDrone() {
+        hideError("createError");
+        var btn = document.getElementById("submitCreateBtn");
+        var payload = {
+            sn: document.getElementById("createSn").value.trim(),
+            name: document.getElementById("createName").value.trim(),
+            model: document.getElementById("createModel").value.trim(),
+            manufacturer: document.getElementById("createManufacturer").value.trim(),
+            status: document.getElementById("createStatus").value
+        };
+        var msg = validateCreatePayload(payload);
+        if (msg) {
+            showError("createError", msg);
+            return;
+        }
+        btn.disabled = true;
+        btn.innerText = "保存中...";
+        requestJson("/drones", "POST", payload).then(function (res) {
+            if (res && res.code === 200) {
+                $("#createDroneModal").modal("hide");
+                return loadDrones();
+            }
+            showError("createError", (res && res.message) ? res.message : "新增失败");
+        }).catch(function () {
+            showError("createError", "网络异常，新增失败");
+        }).finally(function () {
+            btn.disabled = false;
+            btn.innerText = "保存";
+        });
+    }
+
+    function openEditModal(id) {
+        hideError("editError");
+        var drone = drones.find(function (item) { return Number(item.id) === Number(id); });
+        if (!drone) {
+            window.alert("未找到该记录");
+            return;
+        }
+        document.getElementById("editId").value = drone.id;
+        document.getElementById("editName").value = drone.name || "";
+        document.getElementById("editModel").value = drone.model || "";
+        document.getElementById("editManufacturer").value = drone.manufacturer || "";
+        document.getElementById("editStatus").value = drone.status || "IDLE";
+        $("#editDroneModal").modal("show");
+    }
+
+    function submitEditDrone() {
+        hideError("editError");
+        var btn = document.getElementById("submitEditBtn");
+        var id = document.getElementById("editId").value;
+        var payload = {
+            name: document.getElementById("editName").value.trim(),
+            model: document.getElementById("editModel").value.trim(),
+            manufacturer: document.getElementById("editManufacturer").value.trim(),
+            status: document.getElementById("editStatus").value
+        };
+        var msg = validateEditPayload(payload);
+        if (msg) {
+            showError("editError", msg);
+            return;
+        }
+        btn.disabled = true;
+        btn.innerText = "保存中...";
+        requestJson("/drones/" + id, "PUT", payload).then(function (res) {
+            if (res && res.code === 200) {
+                $("#editDroneModal").modal("hide");
+                return loadDrones();
+            }
+            showError("editError", (res && res.message) ? res.message : "编辑失败");
+        }).catch(function () {
+            showError("editError", "网络异常，编辑失败");
+        }).finally(function () {
+            btn.disabled = false;
+            btn.innerText = "保存修改";
+        });
+    }
+
+    function deleteDrone(id) {
+        var drone = drones.find(function (item) { return Number(item.id) === Number(id); });
+        var name = drone ? drone.name : "";
+        var confirmed = window.confirm("确认删除无人机 " + name + " (ID: " + id + ") 吗？");
+        if (!confirmed) {
+            return;
+        }
+        requestJson("/drones/" + id, "DELETE").then(function (res) {
+            if (res && res.code === 200) {
+                return loadDrones();
+            }
+            window.alert((res && res.message) ? res.message : "删除失败");
+        }).catch(function () {
+            window.alert("网络异常，删除失败");
+        });
+    }
+
+    document.getElementById("droneSearch").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            applySearch();
+        }
+    });
+
+    $("#createDroneModal").on("hidden.bs.modal", function () {
+        document.getElementById("createDroneForm").reset();
+        document.getElementById("createStatus").value = "IDLE";
+        hideError("createError");
+    });
+
+    $("#editDroneModal").on("hidden.bs.modal", function () {
+        document.getElementById("editDroneForm").reset();
+        document.getElementById("editStatus").value = "IDLE";
+        hideError("editError");
+    });
+
+    loadDrones();
+</script>
+</body>
+</html>

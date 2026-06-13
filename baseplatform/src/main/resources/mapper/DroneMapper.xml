@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.md.basePlatform.mapper.DroneMapper">
+
+    <resultMap id="DroneMap" type="com.md.basePlatform.domain.entity.DroneInfo">
+        <id property="id" column="id" />
+        <result property="sn" column="sn" />
+        <result property="name" column="name" />
+        <result property="model" column="model" />
+        <result property="manufacturer" column="manufacturer" />
+        <result property="maxTakeoffWeight" column="max_takeoff_weight" />
+        <result property="maxPayload" column="max_payload" />
+        <result property="maxFlightTime" column="max_flight_time" />
+        <result property="maxRange" column="max_range" />
+        <result property="maxSpeed" column="max_speed" />
+        <result property="batteryHealth" column="battery_health" />
+        <result property="status" column="status" />
+        <result property="aiGeneratedSpec" column="ai_generated_spec" />
+        <result property="createdAt" column="created_at" />
+        <result property="updatedAt" column="updated_at" />
+        <result property="deleted" column="deleted" />
+    </resultMap>
+
+    <select id="findAll" resultMap="DroneMap">
+        SELECT * FROM drone_info WHERE deleted = 0 ORDER BY id DESC
+    </select>
+
+    <select id="findById" resultMap="DroneMap">
+        SELECT * FROM drone_info WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <select id="findBySn" resultMap="DroneMap">
+        SELECT * FROM drone_info WHERE sn = #{sn} AND deleted = 0
+    </select>
+
+    <insert id="insert" parameterType="com.md.basePlatform.domain.entity.DroneInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO drone_info
+        (sn, name, model, manufacturer, status, ai_generated_spec, created_at, updated_at, deleted)
+        VALUES
+        (#{sn}, #{name}, #{model}, #{manufacturer}, #{status}, #{aiGeneratedSpec}, #{createdAt}, #{updatedAt}, #{deleted})
+    </insert>
+
+    <update id="update" parameterType="com.md.basePlatform.domain.entity.DroneInfo">
+        UPDATE drone_info
+        SET name = #{name},
+            model = #{model},
+            manufacturer = #{manufacturer},
+            status = #{status},
+            ai_generated_spec = #{aiGeneratedSpec},
+            updated_at = #{updatedAt}
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="softDelete">
+        UPDATE drone_info SET deleted = 1 WHERE id = #{id}
+    </update>
+</mapper>
