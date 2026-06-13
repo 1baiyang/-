@@ -21,7 +21,6 @@
         <java.version>1.8</java.version>
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
-        <maven.compiler.release>8</maven.compiler.release>
         <mybatis.spring.boot.version>2.1.4</mybatis.spring.boot.version>
         <shiro.version>1.7.1</shiro.version>
         <druid.version>1.2.23</druid.version>
@@ -84,7 +83,6 @@
                 <configuration>
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
-                    <release>${maven.compiler.release}</release>
                 </configuration>
             </plugin>
             <plugin>
